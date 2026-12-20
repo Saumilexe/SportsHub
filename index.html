@@ -1599,7 +1599,7 @@ function scoreboardHTML(sport, events, selectedView = false){
   });
   const favoriteFirst = (a, b) => Number(hasFavorite(b)) - Number(hasFavorite(a));
   const live = events.filter(e => stateOf(e) === "in").sort(favoriteFirst);
-  const next = events.filter(e => stateOf(e) === "pre" && new Date(e.date) >= Date.now() - 36e5)
+  const next = events.filter(e => stateOf(e) === "pre" && new Date(e.date) >= Date.now() - 6 * 36e5)
     .sort((a,b) => favoriteFirst(a, b) || new Date(a.date) - new Date(b.date)).slice(0, 6);
   let html = "";
   if (live.length) {
@@ -1644,7 +1644,7 @@ async function loadLive(sport, quiet){
   try{
     let data;
     try {
-      const res = await fetch(`/api/scoreboard?sport=${sport}`);
+      const res = await fetch(`/api/scoreboard?sport=${sport}`, {signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined});
       if (!res.ok) throw new Error(`Score feed returned HTTP ${res.status}`);
       data = await res.json();
     } catch (proxyError) {
@@ -1911,7 +1911,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && $("scorecard-overlay").classList.contains("open")) closeMatchScorecard();
 });
-setInterval(() => { if (!document.hidden && LIVE.includes(current)) loadLive(current, true); }, REFRESH_MS);
+setInterval(() => { if (LIVE.includes(current) && (!document.hidden || current === "cricket")) loadLive(current, true); }, REFRESH_MS);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && LIVE.includes(current)) loadLive(current, true); });
 document.addEventListener("visibilitychange", () => syncCricketBallPolling());
 window.addEventListener("hashchange", () => show(location.hash.slice(1), false));

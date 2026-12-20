@@ -22,11 +22,11 @@ const DOMESTIC_PATTERN = new RegExp([
   "ranji", "irani", "duleep", "vijay hazare", "syed mushtaq", "deodhar", "buchi babu",
   "indian premier", "\\bipl\\b", "\\bwpl\\b", "women'?s premier league",
   "big bash", "\\bbbl\\b", "\\bwbbl\\b", "sheffield", "marsh (one-day )?cup",
-  "county", "vitality", "t20 blast", "royal london", "the hundred", "metro bank",
+  "county championship", "county cricket", "vitality blast", "t20 blast", "royal london (one-day )?cup", "the hundred", "metro bank one-day cup",
   "\\bpsl\\b", "pakistan super league", "quaid", "national t20", "president'?s",
   "\\bbpl\\b", "bangladesh premier", "\\bcpl\\b", "caribbean premier",
   "\\bsa20\\b", "\\bilt20\\b", "\\bmlc\\b", "major league cricket", "lanka premier",
-  "super smash", "plunket", "ford trophy", "csa (4|t20|one)", "momentum",
+  "super smash", "plunket", "ford trophy", "csa (4|t20|one)", "momentum (one[- ]day )?cup",
   "super50", "super 50", "pro50", "nepal premier", "global t20", "abu dhabi t10", "\\bt10\\b",
   "\\bu-?19\\b", "under[- ]?19", "emerging", "franchise", "inter-?provincial",
   "\\b(india|australia|england|pakistan|sri lanka|bangladesh|south africa|new zealand|west indies|afghanistan|ireland|zimbabwe) a\\b"
@@ -34,15 +34,19 @@ const DOMESTIC_PATTERN = new RegExp([
 
 const FALLBACK_SERIES = ["8039", "8037", "8040", "21507", "24469"]; // only used if discovery fails
 const SERIES_CACHE_MS = 10 * 60 * 1000;
-const MAX_SERIES = 15;
+const MAX_SERIES = 25;
 let seriesCache = { at: 0, ids: [] };
 
 const isInternational = (...names) => !DOMESTIC_PATTERN.test(names.filter(Boolean).join(" "));
 
-async function fetchJson(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Score provider returned HTTP ${response.status}`);
-  return response.json();
+async function fetchJson(url, timeoutMs = 6000) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { signal: ctl.signal });
+    if (!response.ok) throw new Error(`Score provider returned HTTP ${response.status}`);
+    return await response.json();
+  } finally { clearTimeout(timer); }
 }
 
 // ESPN cricket series IDs change every season, so find the active ones each time.
@@ -88,7 +92,7 @@ async function cricket() {
     const league = data.leagues?.[0]?.name;
     if (!isInternational(league)) return null;
     return event => isInternational(event.name, event.shortName, event.competitions?.[0]?.series?.summary)
-      ? { _league: league || "International cricket" }
+      ? { _league: league || "International cricket", _leagueId: key }
       : { _skip: true };
   }).filter(e => !e._skip);
 }
@@ -114,7 +118,7 @@ async function cricketRecent(days = 7) {
     const league = data.leagues?.[0]?.name;
     if (!isInternational(league)) return null;
     return event => isInternational(event.name, event.shortName, event.competitions?.[0]?.series?.summary)
-      ? { _league: league || "International cricket" } : { _skip: true };
+      ? { _league: league || "International cricket", _leagueId: key } : { _skip: true };
   }).filter(e => !e._skip && e.competitions?.[0]?.status?.type?.state === "post");
 }
 
@@ -230,7 +234,7 @@ module.exports = async function handler(req, res) {
     }
     try {
       const data = await cricketPlays(league, event);
-      res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=30");
+      res.setHeader("Cache-Control", "public, s-maxage=5, stale-while-revalidate=10");
       return res.status(200).json(data);
     } catch (error) {
       return res.status(502).json({ error: error.message || "Unable to reach the score provider", attempts: error.attempts || [] });
@@ -238,7 +242,7 @@ module.exports = async function handler(req, res) {
   }
   try {
     const events = sport === "cricket" ? await cricket() : sport === "f1" ? await f1() : await football();
-    res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
+    res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=20");
     return res.status(200).json({ events });
   } catch (error) {
     return res.status(502).json({ error: error.message || "Unable to reach the score provider" });
