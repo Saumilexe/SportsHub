@@ -56,7 +56,7 @@ GitHub Pages can't run the `api/` function, so use Vercel (or any host that supp
 
 ## Pit lane view notes
 
-- Switch between **Track** and **Pit lane** above the replay. On the track map the pit lane is drawn as a strip beside the start/finish straight (on whichever side has more room) and cars move into it while they stop; in the pit lane view they drive in, stop at their team's box and rejoin.
+- By default the replay shows the track map and the pit lane together, so you can watch the race and the stops at once. Use the switch above it to show only **Track** or only **Pit lane**. On the track map the pit lane is drawn as a strip beside the start/finish straight (on whichever side has more room) and cars move into it while they stop; in the pit lane view they drive in, stop at their team's box and rejoin.
 - Stop data comes from Jolpica's `pitstops` endpoint (one extra request per race, cached with the laps). The figure is the time spent in the pit lane, not the stationary time. Each stop is placed around the end of its lap; the time a car stands still in its box is an estimate (about an eighth of the stop).
 - Races without pit-stop data show a short message instead. Garage order is the finishing order of each team's best car, not the real pit-lane order.
 
