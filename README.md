@@ -54,6 +54,10 @@ GitHub Pages can't run the `api/` function, so use Vercel (or any host that supp
 - Cars move at each driver's real lap times, spread evenly around the lap, so the gaps and pit-stop / safety-car effects are real but exact positions within a lap are approximate.
 - Track outlines are derived from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (27 circuits embedded in `index.html`, search for `TRACKS`). **That repository has no licence file**, so confirm you are happy to publish the outlines, or ask the author, before making the site public. A schematic oval is drawn for any circuit that isn't in the list.
 
+## Loading animations
+
+All loading states share one small helper (`window.LD`, near the top of the scripts in `index.html`): shimmering skeleton score cards for Cricket Live and Football Live, skeleton rows for standings, a racing-lights loader for F1 data, a bouncing ball in the scorecard pop-up, a circuit-tracing loader and progress bar for the race replay and points progression, and a slim bar at the top of the page that appears whenever a request takes longer than about 0.4 seconds. Reduced-motion settings turn the movement off.
+
 ## Pit lane view notes
 
 - By default the replay shows the track map and the pit lane together, so you can watch the race and the stops at once. Use the switch above it to show only **Track** or only **Pit lane**. On the track map the pit lane is drawn as a strip beside the start/finish straight (on whichever side has more room) and cars move into it while they stop; in the pit lane view they drive in, stop at their team's box and rejoin.
