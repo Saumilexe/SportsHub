@@ -646,7 +646,9 @@ body[data-tab=mysports]{--accent:#6d5bd0;--glow-a:rgba(109,91,208,.28);--glow-b:
 .f1r-views{display:inline-flex;gap:4px;margin:0 0 10px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
 .f1r-views button{font:600 14px Barlow,sans-serif;padding:6px 14px;border-radius:8px;border:0;background:transparent;color:var(--mute);cursor:pointer}
 .f1r-views button[aria-pressed=true]{background:var(--accent);color:#fff}
-#f1r-pitwrap{padding-top:54px}
+#f1r-pitwrap{margin-top:6px;border-top:1px solid var(--line)}
+.f1r-stage[data-view=pit] #f1r-pitwrap{padding-top:54px;border-top:0;margin-top:0}
+.f1r-stage[data-view=split] .f1r-psvg{max-height:230px}
 .f1r-psvg{display:block;width:100%;height:auto;max-height:420px}
 .f1r-psvg .lbl{font:700 12px Barlow,sans-serif;fill:#8b90a0;letter-spacing:.12em}
 .f1r-psvg .gtxt{font:700 15px Barlow,sans-serif;fill:#fff;paint-order:stroke;stroke:#0a0b0e;stroke-width:3px;text-anchor:middle}
@@ -656,7 +658,7 @@ body[data-tab=mysports]{--accent:#6d5bd0;--glow-a:rgba(109,91,208,.28);--glow-b:
 .f1r-car.inpit circle:not(.ring){stroke:#e4b84b}
 .f1r-pitlabel{font:700 18px Barlow,sans-serif;fill:#e4b84b;text-anchor:middle;paint-order:stroke;stroke:#0a0b0e;stroke-width:4px;pointer-events:none}
 .f1r-inpit{color:#e4b84b;font-weight:700}
-.f1r-stage[data-view=pit] .f1r-name{display:none}
+.f1r-stage[data-view=pit] .f1r-name,.f1r-stage[data-view=split] .f1r-name{display:none}
 .f1r-pitinfo{padding:6px 10px 12px;font-size:13px}
 .f1r-pnow{color:var(--mute)}.f1r-pnow b{color:var(--ink)}
 .f1r-plog{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px}
@@ -3116,7 +3118,7 @@ function bindPlaysPane(pane, tab, an){ if (tab === "worm") bindWorm(pane, an); }
     }
     throw new Error("The data service is busy — try again in a minute");
   }
-  const st = {season: "", races: null, round: "", data: null, geom: null, track: null, loading: false, error: "", progress: "", t: 0, playing: false, speed: 30, sel: "", raf: 0, lastTs: 0, boardAt: 0, token: 0, view: "track", pitAt: 0};
+  const st = {season: "", races: null, round: "", data: null, geom: null, track: null, loading: false, error: "", progress: "", t: 0, playing: false, speed: 30, sel: "", raf: 0, lastTs: 0, boardAt: 0, token: 0, view: "split", pitAt: 0};
 
   /* ----- track geometry ----- */
   const hav = (a, b, c, d) => { const R = 6371, r = Math.PI / 180, dl = (c - a) * r, dg = (d - b) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
@@ -3310,8 +3312,8 @@ function bindPlaysPane(pane, tab, an){ if (tab === "worm") bindWorm(pane, an); }
     if (el.dataset.built === `${st.season}/${st.round}`) return;      // already on screen
     const D = st.data, g = st.geom, tr = st.track;
     el.dataset.built = `${st.season}/${st.round}`;
-    el.innerHTML = top + `<div class="f1r-views" role="group" aria-label="Replay view"><button type="button" data-f1r="view-track" aria-pressed="true">Track</button><button type="button" data-f1r="view-pit" aria-pressed="false">Pit lane</button></div>
-      <div class="f1r-main"><div class="f1r-stage" id="f1r-stage" data-view="track">${trackSVG(g)}<div id="f1r-pitwrap" hidden>${pitHTML()}</div>
+    el.innerHTML = top + `<div class="f1r-views" role="group" aria-label="Replay view"><button type="button" data-f1r="view-split" aria-pressed="true">Track + pit lane</button><button type="button" data-f1r="view-track" aria-pressed="false">Track</button><button type="button" data-f1r="view-pit" aria-pressed="false">Pit lane</button></div>
+      <div class="f1r-main"><div class="f1r-stage" id="f1r-stage" data-view="split">${trackSVG(g)}<div id="f1r-pitwrap" hidden>${pitHTML()}</div>
         <div class="f1r-hud"><b id="f1r-lap">Lap 1</b><span id="f1r-clock">0:00:00</span></div>
         <div class="f1r-name">${esc(tr.schematic ? "Schematic layout — outline unavailable" : tr.n)}${tr.len && !tr.schematic ? ` · ${(tr.len / 1000).toFixed(2)} km` : ""}</div></div>
       <div><ol class="f1r-board" id="f1r-board" aria-label="Running order, with places gained or lost since the start"></ol><div class="f1r-movers" id="f1r-movers"></div></div></div>
@@ -3369,8 +3371,7 @@ function bindPlaysPane(pane, tab, an){ if (tab === "worm") bindWorm(pane, an); }
   }
   function applyView(){
     const sv = $("f1r-svg"), pw = $("f1r-pitwrap"), stg = $("f1r-stage"); if (!sv || !pw) return;
-    const pit = st.view === "pit";
-    sv.style.display = pit ? "none" : ""; pw.hidden = !pit; if (stg) stg.dataset.view = st.view;
+    sv.style.display = st.view === "pit" ? "none" : ""; pw.hidden = st.view === "track" || (st.view === "split" && !st.data.pits.length); if (stg) stg.dataset.view = st.view;
     document.querySelectorAll("[data-f1r^='view-']").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f1r === "view-" + st.view)));
   }
   function updatePit(snap, force){
@@ -3412,7 +3413,7 @@ function bindPlaysPane(pane, tab, an){ if (tab === "worm") bindWorm(pane, an); }
       node.classList.toggle("inpit", !!r.pit);
     });
     applyView();
-    if (st.view === "pit") updatePit(snap, forceBoard);
+    if (st.view !== "track") updatePit(snap, forceBoard);
     $("f1r-lap").textContent = snap.over ? "Finished" : `Lap ${snap.lap} / ${D.raceLaps}`;
     $("f1r-clock").textContent = clock(st.t);
     const range = $("f1r-range"); if (range && document.activeElement !== range) range.value = st.t;
@@ -3478,7 +3479,7 @@ function bindPlaysPane(pane, tab, an){ if (tab === "worm") bindWorm(pane, an); }
       const a = b.dataset.f1r;
       if (a === "play") setPlaying(!st.playing); else if (a === "restart") { st.t = 0; update(true); }
       else if (a === "prevlap") jumpLap(-1); else if (a === "nextlap") jumpLap(1);
-      else if (a === "view-track" || a === "view-pit") { st.view = a.slice(5); update(true); } else if (a === "retry") { st.races = st.races || null; ensure(); }
+      else if (a.startsWith("view-")) { st.view = a.slice(5); update(true); } else if (a === "retry") { st.races = st.races || null; ensure(); }
       return;
     }
     const sel = e.target.closest("[data-f1r-sel]");
